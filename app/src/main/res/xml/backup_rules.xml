@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 y anteriores. El archivo excluido contiene el token de la sesión. -->
+<!-- Android 11 and older. The excluded file holds the session token. -->
 <full-backup-content>
-    <exclude domain="file" path="datastore/preferencias.preferences_pb"/>
+    <exclude domain="file" path="datastore/preferences.preferences_pb"/>
 </full-backup-content>

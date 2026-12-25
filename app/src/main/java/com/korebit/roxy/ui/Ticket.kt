@@ -24,119 +24,120 @@ import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.korebit.roxy.R
-import com.korebit.roxy.shared.Comprobante
-import com.korebit.roxy.shared.ContenidoQr
+import com.korebit.roxy.shared.QrContent
+import com.korebit.roxy.shared.Receipt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import android.graphics.Canvas as Lienzo
+import android.graphics.Canvas as AndroidCanvas
 
-internal val TintaTicket = Color(0xFF13233D)
+internal val TicketInk = Color(0xFF13233D)
 
-/** Un punto por módulo, sin margen; quien lo dibuja lo escala. */
-internal fun matrizQr(contenido: String): BitMatrix = QRCodeWriter().encode(
-    contenido, BarcodeFormat.QR_CODE, 0, 0,
+/** One pixel per module and no margin; whoever draws it scales it. */
+internal fun qrMatrix(content: String): BitMatrix = QRCodeWriter().encode(
+    content, BarcodeFormat.QR_CODE, 0, 0,
     mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
 )
 
 @Composable
-internal fun CodigoQr(matriz: BitMatrix, modifier: Modifier) = Canvas(modifier) {
-    // Módulos de un número entero de píxeles, para que los bordes queden nítidos.
-    val lado = (size.minDimension / matriz.width).toInt().coerceAtLeast(1).toFloat()
-    val inicio = (size.minDimension - lado * matriz.width) / 2
-    matriz.porCadaPunto { x, y -> drawRect(TintaTicket, Offset(inicio + x * lado, inicio + y * lado), Size(lado, lado)) }
+internal fun QrCode(matrix: BitMatrix, modifier: Modifier) = Canvas(modifier) {
+    // Modules span a whole number of pixels to keep their edges sharp.
+    val side = (size.minDimension / matrix.width).toInt().coerceAtLeast(1).toFloat()
+    val start = (size.minDimension - side * matrix.width) / 2
+    matrix.forEachModule { x, y -> drawRect(TicketInk, Offset(start + x * side, start + y * side), Size(side, side)) }
 }
 
-private inline fun BitMatrix.porCadaPunto(bloque: (Int, Int) -> Unit) {
-    for (y in 0 until height) for (x in 0 until width) if (get(x, y)) bloque(x, y)
+private inline fun BitMatrix.forEachModule(block: (Int, Int) -> Unit) {
+    for (y in 0 until height) for (x in 0 until width) if (get(x, y)) block(x, y)
 }
 
-/** Imagen del comprobante que recibe el cliente. */
-internal fun dibujarTicket(contexto: Context, comprobante: Comprobante, negocio: String?): Bitmap {
-    val ancho = 1080
-    val margen = 80f
-    val sansita = checkNotNull(ResourcesCompat.getFont(contexto, R.font.sansita_800))
-    val archivo = checkNotNull(ResourcesCompat.getFont(contexto, R.font.archivo_500))
-    fun pincel(letra: Typeface, tamano: Float, alineado: Paint.Align = Paint.Align.LEFT) =
+/** The receipt image sent to the customer. */
+internal fun drawTicket(context: Context, receipt: Receipt, businessName: String?): Bitmap {
+    val width = 1080
+    val margin = 80f
+    val displayFont = checkNotNull(ResourcesCompat.getFont(context, R.font.sansita_800))
+    val bodyFont = checkNotNull(ResourcesCompat.getFont(context, R.font.archivo_500))
+    fun paint(font: Typeface, size: Float, align: Paint.Align = Paint.Align.LEFT) =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = letra
-            textSize = tamano
-            textAlign = alineado
-            color = TintaTicket.toArgb()
+            typeface = font
+            textSize = size
+            textAlign = align
+            color = TicketInk.toArgb()
         }
 
-    val qr = matrizQr(ContenidoQr.escribir(comprobante.id))
-    val punto = 560 / qr.width
-    val ladoQr = qr.width * punto
-    val altoRenglon = 72
-    val pie = listOfNotNull(
-        comprobante.venceEn?.let { "Vence el ${it.fecha(contexto)}" },
+    val qr = qrMatrix(QrContent.encode(receipt.id))
+    val module = 560 / qr.width
+    val qrSide = qr.width * module
+    val rowHeight = 72
+    val footer = listOfNotNull(
+        receipt.expiresAt?.let { "Vence el ${it.date(context)}" },
         "Trae tus envases y este código para recuperar tu dinero.",
     )
-    val alto = 200 + 70 + ladoQr + 150 + altoRenglon * (comprobante.renglones.size + 1) + 70 + 56 * pie.size + 60
-    val imagen = createBitmap(ancho, alto)
-    val lienzo = Lienzo(imagen)
-    lienzo.drawColor(android.graphics.Color.WHITE)
+    val height = 200 + 70 + qrSide + 150 + rowHeight * (receipt.lines.size + 1) + 70 + 56 * footer.size + 60
+    val image = createBitmap(width, height)
+    val canvas = AndroidCanvas(image)
+    canvas.drawColor(android.graphics.Color.WHITE)
 
-    val amarillo = Paint().apply { color = 0xFFFFC919.toInt() }
-    lienzo.drawRect(0f, 0f, ancho.toFloat(), 200f, amarillo)
-    val titulo = pincel(sansita, 68f, Paint.Align.CENTER)
-    val encabezado = TextUtils.ellipsize(negocio ?: "Comprobante de importe", titulo, ancho - 2 * margen, TextUtils.TruncateAt.END)
-    lienzo.drawText(encabezado.toString(), ancho / 2f, 124f, titulo)
+    val yellow = Paint().apply { color = 0xFFFFC919.toInt() }
+    canvas.drawRect(0f, 0f, width.toFloat(), 200f, yellow)
+    val title = paint(displayFont, 68f, Paint.Align.CENTER)
+    val headerText = businessName ?: "Comprobante de importe"
+    val header = TextUtils.ellipsize(headerText, title, width - 2 * margin, TextUtils.TruncateAt.END)
+    canvas.drawText(header.toString(), width / 2f, 124f, title)
 
     var y = 270f
-    val x0 = (ancho - ladoQr) / 2f
-    val tinta = Paint().apply { color = TintaTicket.toArgb() }
-    qr.porCadaPunto { x, fila ->
-        lienzo.drawRect(x0 + x * punto, y + fila * punto, x0 + (x + 1) * punto, y + (fila + 1) * punto, tinta)
+    val x0 = (width - qrSide) / 2f
+    val ink = Paint().apply { color = TicketInk.toArgb() }
+    qr.forEachModule { x, row ->
+        canvas.drawRect(x0 + x * module, y + row * module, x0 + (x + 1) * module, y + (row + 1) * module, ink)
     }
-    y += ladoQr + 100f
-    lienzo.drawText(comprobante.codigo.valor, ancho / 2f, y, pincel(sansita, 88f, Paint.Align.CENTER))
+    y += qrSide + 100f
+    canvas.drawText(receipt.code.value, width / 2f, y, paint(displayFont, 88f, Paint.Align.CENTER))
     y += 50f
 
-    val texto = pincel(archivo, 42f)
-    val monto = pincel(archivo, 42f, Paint.Align.RIGHT)
-    comprobante.renglones.forEach {
-        y += altoRenglon
-        val nombre = TextUtils.ellipsize("${it.cantidad} × ${it.nombre}", texto, 660f, TextUtils.TruncateAt.END)
-        lienzo.drawText(nombre.toString(), margen, y, texto)
-        lienzo.drawText(it.subtotal.corto(), ancho - margen, y, monto)
+    val text = paint(bodyFont, 42f)
+    val amount = paint(bodyFont, 42f, Paint.Align.RIGHT)
+    receipt.lines.forEach {
+        y += rowHeight
+        val name = TextUtils.ellipsize("${it.quantity} × ${it.name}", text, 660f, TextUtils.TruncateAt.END)
+        canvas.drawText(name.toString(), margin, y, text)
+        canvas.drawText(it.subtotal.short(), width - margin, y, amount)
     }
-    y += altoRenglon + 10f
-    lienzo.drawText("Total", margen, y, pincel(sansita, 52f))
-    lienzo.drawText(comprobante.total.formatear(), ancho - margen, y, pincel(sansita, 52f, Paint.Align.RIGHT))
+    y += rowHeight + 10f
+    canvas.drawText("Total", margin, y, paint(displayFont, 52f))
+    canvas.drawText(receipt.total.format(), width - margin, y, paint(displayFont, 52f, Paint.Align.RIGHT))
     y += 34f
-    pie.forEach {
+    footer.forEach {
         y += 56f
-        lienzo.drawText(it, ancho / 2f, y, pincel(archivo, 34f, Paint.Align.CENTER))
+        canvas.drawText(it, width / 2f, y, paint(bodyFont, 34f, Paint.Align.CENTER))
     }
-    return imagen
+    return image
 }
 
-internal fun textoTicket(contexto: Context, comprobante: Comprobante, negocio: String?) = buildString {
-    appendLine("Comprobante ${comprobante.codigo}" + negocio?.let { " de $it" }.orEmpty())
-    comprobante.renglones.forEach { appendLine("${it.cantidad} × ${it.nombre}: ${it.subtotal.corto()}") }
-    appendLine("Total: ${comprobante.total.formatear()}")
-    comprobante.venceEn?.let { appendLine("Vence el ${it.fecha(contexto)}") }
+internal fun ticketText(context: Context, receipt: Receipt, businessName: String?) = buildString {
+    appendLine("Comprobante ${receipt.code}" + businessName?.let { " de $it" }.orEmpty())
+    receipt.lines.forEach { appendLine("${it.quantity} × ${it.name}: ${it.subtotal.short()}") }
+    appendLine("Total: ${receipt.total.format()}")
+    receipt.expiresAt?.let { appendLine("Vence el ${it.date(context)}") }
     append("Trae tus envases y este código para recuperar tu dinero.")
 }
 
-/** Abre el menú de compartir de Android: WhatsApp, mensajes o lo que tenga el vendedor. */
-suspend fun compartir(contexto: Context, comprobante: Comprobante, negocio: String?) {
-    val archivo = withContext(Dispatchers.IO) {
-        val carpeta = File(contexto.cacheDir, "compartir").apply { mkdirs() }
-        File(carpeta, "${comprobante.codigo}.png").also { destino ->
-            destino.outputStream().use {
-                dibujarTicket(contexto, comprobante, negocio).compress(Bitmap.CompressFormat.PNG, 100, it)
+/** Opens Android's share sheet: WhatsApp, SMS or whatever the seller has. */
+suspend fun share(context: Context, receipt: Receipt, businessName: String?) {
+    val file = withContext(Dispatchers.IO) {
+        val folder = File(context.cacheDir, "shared").apply { mkdirs() }
+        File(folder, "${receipt.code}.png").also { target ->
+            target.outputStream().use {
+                drawTicket(context, receipt, businessName).compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
     }
-    val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo)
-    val envio = Intent(Intent.ACTION_SEND)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val sendIntent = Intent(Intent.ACTION_SEND)
         .setType("image/png")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_TEXT, textoTicket(contexto, comprobante, negocio))
+        .putExtra(Intent.EXTRA_TEXT, ticketText(context, receipt, businessName))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    envio.clipData = ClipData.newRawUri(null, uri)
-    contexto.startActivity(Intent.createChooser(envio, "Enviar comprobante"))
+    sendIntent.clipData = ClipData.newRawUri(null, uri)
+    context.startActivity(Intent.createChooser(sendIntent, "Enviar comprobante"))
 }

@@ -5,14 +5,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
-/** Sin color dinámico: el amarillo de la reja significa "acción principal" y no debe cambiar. */
+/** No dynamic color: crate yellow means "main action" and must not change. */
 @Composable
-fun GestorDeImportesTheme(oscuro: Boolean = isSystemInDarkTheme(), contenido: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalColoresRoxy provides if (oscuro) ColoresOscuros else ColoresClaros) {
+fun RoxyTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalRoxyColors provides if (dark) DarkColors else LightColors) {
         MaterialTheme(
-            colorScheme = if (oscuro) EsquemaOscuro else EsquemaClaro,
+            colorScheme = if (dark) DarkScheme else LightScheme,
             typography = Typography,
-            content = contenido,
+            content = content,
         )
     }
 }

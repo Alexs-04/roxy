@@ -13,12 +13,12 @@
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
-            android:theme="@style/Theme.GestorDeImportes">
+            android:theme="@style/Theme.Roxy">
         <activity
                 android:name=".MainActivity"
                 android:exported="true"
                 android:label="@string/app_name"
-                android:theme="@style/Theme.GestorDeImportes">
+                android:theme="@style/Theme.Roxy">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
 
@@ -28,15 +28,15 @@
 
         <provider
                 android:name="androidx.core.content.FileProvider"
-                android:authorities="${applicationId}.archivos"
+                android:authorities="${applicationId}.files"
                 android:exported="false"
                 android:grantUriPermissions="true">
             <meta-data
                     android:name="android.support.FILE_PROVIDER_PATHS"
-                    android:resource="@xml/archivos_compartidos"/>
+                    android:resource="@xml/shared_files"/>
         </provider>
 
-        <!-- Descarga el escáner al instalar, para que funcione sin internet desde el primer uso. -->
+        <!-- Downloads the scanner on install so it works offline from the first use. -->
         <meta-data
                 android:name="com.google.mlkit.vision.DEPENDENCIES"
                 android:value="barcode_ui"/>

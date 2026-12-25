@@ -10,34 +10,34 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.korebit.roxy.datos.Tema
-import com.korebit.roxy.ui.Navegacion
-import com.korebit.roxy.ui.theme.GestorDeImportesTheme
+import com.korebit.roxy.data.ThemeMode
+import com.korebit.roxy.ui.RoxyNavigation
+import com.korebit.roxy.ui.theme.RoxyTheme
 
 class MainActivity : ComponentActivity() {
-    private val contenedor get() = (application as RoxyApp).contenedor
+    private val container get() = (application as RoxyApp).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val tema by contenedor.preferencias.tema.collectAsStateWithLifecycle(null)
-            // Se espera a conocer el tema elegido para no parpadear del claro al oscuro.
-            val oscuro = when (tema ?: return@setContent) {
-                Tema.SISTEMA -> isSystemInDarkTheme()
-                Tema.CLARO -> false
-                Tema.OSCURO -> true
+            val themeMode by container.preferences.themeMode.collectAsStateWithLifecycle(null)
+            // Wait for the chosen theme to avoid flashing from light to dark.
+            val dark = when (themeMode ?: return@setContent) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
             }
-            LaunchedEffect(oscuro) {
-                val barras = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { oscuro }
-                enableEdgeToEdge(barras, barras)
+            LaunchedEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
             }
-            GestorDeImportesTheme(oscuro) { Navegacion() }
+            RoxyTheme(dark) { RoxyNavigation() }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        contenedor.sincronizarAhora()
+        container.syncNow()
     }
 }

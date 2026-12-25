@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Lo consume la app Android: Java 11 y nada de APIs ausentes en minSdk 24 (p. ej. java.time).
+// Used by the Android app: Java 11 and no APIs missing from minSdk 24 (e.g. java.time).
 java {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11

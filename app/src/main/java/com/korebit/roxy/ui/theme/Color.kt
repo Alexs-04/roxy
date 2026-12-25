@@ -6,22 +6,22 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-private val Tinta = Color(0xFF13233D)
-private val AmarilloReja = Color(0xFFFFC919)
-private val AzulGarrafon = Color(0xFF0A57C2)
+private val Ink = Color(0xFF13233D)
+private val CrateYellow = Color(0xFFFFC919)
+private val JugBlue = Color(0xFF0A57C2)
 
-/** `primaryContainer` es el amarillo de la reja: solo para la acción principal de cada pantalla. */
-internal val EsquemaClaro = lightColorScheme(
-    primary = AzulGarrafon,
+/** `primaryContainer` is the crate yellow: only for each screen's main action. */
+internal val LightScheme = lightColorScheme(
+    primary = JugBlue,
     onPrimary = Color.White,
-    primaryContainer = AmarilloReja,
-    onPrimaryContainer = Tinta,
+    primaryContainer = CrateYellow,
+    onPrimaryContainer = Ink,
     secondaryContainer = Color(0xFFD3E3F8),
-    onSecondaryContainer = Tinta,
+    onSecondaryContainer = Ink,
     background = Color(0xFFEAF1F7),
-    onBackground = Tinta,
+    onBackground = Ink,
     surface = Color(0xFFEAF1F7),
-    onSurface = Tinta,
+    onSurface = Ink,
     onSurfaceVariant = Color(0xFF4C5D78),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
@@ -34,11 +34,11 @@ internal val EsquemaClaro = lightColorScheme(
     onError = Color.White,
 )
 
-internal val EsquemaOscuro = darkColorScheme(
+internal val DarkScheme = darkColorScheme(
     primary = Color(0xFF8DBBFF),
-    onPrimary = Tinta,
+    onPrimary = Ink,
     primaryContainer = Color(0xFFF7BF14),
-    onPrimaryContainer = Tinta,
+    onPrimaryContainer = Ink,
     secondaryContainer = Color(0xFF2A4470),
     onSecondaryContainer = Color(0xFFE3ECF8),
     background = Color(0xFF10203A),
@@ -57,28 +57,28 @@ internal val EsquemaOscuro = darkColorScheme(
     onError = Color(0xFF5F1410),
 )
 
-/** Colores del dominio que Material no contempla. */
+/** Domain colors Material does not cover. */
 @Immutable
-data class ColoresRoxy(
-    /** Fondo de cada compartimento de la reja; claro en ambos temas para que resalten los envases. */
-    val hueco: Color,
-    val sobreHueco: Color,
-    val sobreHuecoSuave: Color,
-    val devuelto: Color,
+data class RoxyColors(
+    /** Background of each crate slot; light in both themes so the bottles stand out. */
+    val slot: Color,
+    val onSlot: Color,
+    val onSlotVariant: Color,
+    val refunded: Color,
 )
 
-internal val ColoresClaros = ColoresRoxy(
-    hueco = Color(0xFFFFF4D0),
-    sobreHueco = Tinta,
-    sobreHuecoSuave = Color(0xFF5C5535),
-    devuelto = Color(0xFF14734A),
+internal val LightColors = RoxyColors(
+    slot = Color(0xFFFFF4D0),
+    onSlot = Ink,
+    onSlotVariant = Color(0xFF5C5535),
+    refunded = Color(0xFF14734A),
 )
 
-internal val ColoresOscuros = ColoresRoxy(
-    hueco = Color(0xFFEBDDB0),
-    sobreHueco = Tinta,
-    sobreHuecoSuave = Color(0xFF544D2E),
-    devuelto = Color(0xFF6FDBA6),
+internal val DarkColors = RoxyColors(
+    slot = Color(0xFFEBDDB0),
+    onSlot = Ink,
+    onSlotVariant = Color(0xFF544D2E),
+    refunded = Color(0xFF6FDBA6),
 )
 
-val LocalColoresRoxy = staticCompositionLocalOf { ColoresClaros }
+val LocalRoxyColors = staticCompositionLocalOf { LightColors }

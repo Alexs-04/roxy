@@ -5,12 +5,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// En el emulador, 10.0.2.2 es la computadora. Con un teléfono: `adb reverse tcp:8080 tcp:8080`
-// y -Proxy.servidor=http://127.0.0.1:8080
-val servidorDebug = providers.gradleProperty("roxy.servidor").orElse("http://10.0.2.2:8080")
+// On the emulator, 10.0.2.2 is the computer. With a phone: `adb reverse tcp:8080 tcp:8080`
+// and -Proxy.serverUrl=http://127.0.0.1:8080
+val debugServerUrl = providers.gradleProperty("roxy.serverUrl").orElse("http://10.0.2.2:8080")
 
-// Sin servidor publicado, la versión release funciona solo en el teléfono, sin respaldo.
-val servidorRelease = providers.gradleProperty("roxy.servidor").orElse("")
+// Without a published server, release builds work on the phone only, with no backup.
+val releaseServerUrl = providers.gradleProperty("roxy.serverUrl").orElse("")
 
 android {
     namespace = "com.korebit.roxy"
@@ -28,10 +28,10 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "SERVIDOR", "\"${servidorDebug.get()}\"")
+            buildConfigField("String", "SERVER_URL", "\"${debugServerUrl.get()}\"")
         }
         release {
-            buildConfigField("String", "SERVIDOR", "\"${servidorRelease.get()}\"")
+            buildConfigField("String", "SERVER_URL", "\"${releaseServerUrl.get()}\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -57,7 +57,7 @@ kotlin {
 }
 
 ksp {
-    // El esquema se versiona para poder escribir y probar migraciones.
+    // The schema is versioned so migrations can be written and tested.
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
@@ -95,7 +95,7 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    // La sincronización se prueba contra el servidor real, no contra una imitación.
+    // Syncing is tested against the real server, not a fake.
     testImplementation(project(":server"))
     testImplementation(libs.ktor.server.netty)
     testImplementation(libs.embedded.postgres)

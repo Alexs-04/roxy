@@ -3,50 +3,50 @@ package com.korebit.roxy
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
-import com.korebit.roxy.datos.ApiRoxy
-import com.korebit.roxy.datos.BaseLocal
-import com.korebit.roxy.datos.Fotos
-import com.korebit.roxy.datos.Preferencias
-import com.korebit.roxy.datos.Repositorio
-import com.korebit.roxy.datos.SincronizarWorker
-import com.korebit.roxy.datos.Sincronizador
-import com.korebit.roxy.datos.almacenPreferencias
+import com.korebit.roxy.data.LocalDatabase
+import com.korebit.roxy.data.Photos
+import com.korebit.roxy.data.RoxyApi
+import com.korebit.roxy.data.RoxyRepository
+import com.korebit.roxy.data.SyncWorker
+import com.korebit.roxy.data.Synchronizer
+import com.korebit.roxy.data.UserPreferences
+import com.korebit.roxy.data.preferencesStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class RoxyApp : Application() {
-    val contenedor by lazy { Contenedor(this) }
+    val container by lazy { AppContainer(this) }
 
     override fun onCreate() {
         super.onCreate()
-        contenedor.arrancar()
+        container.start()
     }
 }
 
-/** Dependencias de toda la app, creadas a mano. */
-class Contenedor(private val contexto: Context, servidor: String = BuildConfig.SERVIDOR) {
-    private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val base = Room.databaseBuilder(contexto, BaseLocal::class.java, "roxy.db").build()
+/** App-wide dependencies, wired by hand. */
+class AppContainer(private val context: Context, serverUrl: String = BuildConfig.SERVER_URL) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val database = Room.databaseBuilder(context, LocalDatabase::class.java, "roxy.db").build()
 
-    /** Sin servidor configurado no se ofrece la cuenta de respaldo. */
-    val hayServidor = servidor.isNotEmpty()
-    val preferencias = Preferencias(contexto.almacenPreferencias)
-    val fotos = Fotos(contexto)
-    val repositorio = Repositorio(base, fotos, alCambiar = ::programarSync)
-    val sincronizador = Sincronizador(base, ApiRoxy(servidor), preferencias, fotos, alEntrar = ::programarSync)
+    /** The backup account is not offered when no server is configured. */
+    val hasServer = serverUrl.isNotEmpty()
+    val preferences = UserPreferences(context.preferencesStore)
+    val photos = Photos(context)
+    val repository = RoxyRepository(database, photos, onChange = ::scheduleSync)
+    val synchronizer = Synchronizer(database, RoxyApi(serverUrl), preferences, photos, onSignedIn = ::scheduleSync)
 
-    fun arrancar() {
-        ambito.launch { repositorio.sembrarCatalogo() }
+    fun start() {
+        scope.launch { repository.seedCatalog() }
     }
 
-    /** Al abrir la app no se espera a WorkManager, que podría estar en pausa tras un fallo. */
-    fun sincronizarAhora() {
-        if (hayServidor) ambito.launch { sincronizador.sincronizar() }
+    /** Opening the app does not wait for WorkManager, which may be backing off after a failure. */
+    fun syncNow() {
+        if (hasServer) scope.launch { synchronizer.sync() }
     }
 
-    private fun programarSync() {
-        if (hayServidor) SincronizarWorker.programar(contexto)
+    private fun scheduleSync() {
+        if (hasServer) SyncWorker.schedule(context)
     }
 }

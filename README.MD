@@ -1,13 +1,15 @@
 # Project Roxy
 
-Gestor de importes: el cobro extra por envases retornables (refresco, cerveza, garrafones).
-Cada cobro genera un comprobante con QR y código corto, y cada envase se puede devolver una sola vez.
+Manager for *importes*: the deposit charged on returnable containers (soda, beer, water jugs).
+Every charge creates a receipt with a QR and a short code, and each container can only be refunded once.
 
-| Módulo | Contenido |
+Code and documentation are written in English; only text shown to users is in Spanish.
+
+| Module | Contents |
 |---|---|
-| `:app` | App Android del vendedor (Jetpack Compose) |
-| `:server` | API con Ktor y PostgreSQL |
-| `:shared` | Modelos y validaciones que usan los dos |
+| `:app` | Seller's Android app (Jetpack Compose) |
+| `:server` | API built with Ktor and PostgreSQL |
+| `:shared` | Models and validation used by both |
 
 ## App
 
@@ -15,20 +17,20 @@ Cada cobro genera un comprobante con QR y código corto, y cada envase se puede 
 ./gradlew :app:installDebug
 ```
 
-Funciona sola, sin internet ni cuenta. La cuenta (Ajustes, Respaldo) sirve para no perder los cobros y
-para usar varios teléfonos en la misma tienda; necesita el servidor. En el emulador lo encuentra solo;
-con un teléfono conectado por USB:
+It works on its own, with no connection or account. An account (Ajustes, Respaldo) protects the receipts
+and allows several phones in the same store; it needs the server. The emulator finds it automatically;
+with a phone connected over USB:
 
 ```sh
 adb reverse tcp:8080 tcp:8080
-./gradlew :app:installDebug -Proxy.servidor=http://127.0.0.1:8080
+./gradlew :app:installDebug -Proxy.serverUrl=http://127.0.0.1:8080
 ```
 
-Una versión release no ofrece la cuenta a menos que se compile con `-Proxy.servidor=https://...`.
+Release builds do not offer accounts unless built with `-Proxy.serverUrl=https://...`.
 
-## Servidor
+## Server
 
-Requiere JDK 17 o posterior y PostgreSQL. Las tablas se crean solas al arrancar.
+Requires JDK 17 or later and PostgreSQL. Tables are created on startup.
 
 ```sh
 sudo -u postgres createuser --pwprompt roxy
@@ -40,28 +42,29 @@ export DATABASE_PASSWORD=...
 ./gradlew :server:run
 ```
 
-Escucha en `127.0.0.1:8080`; se cambia con `HOST` y `PORT`. Desde el emulador de Android es
-`http://10.0.2.2:8080`. Para publicarlo hace falta un proxy con HTTPS delante. El límite de
-intentos de acceso es por IP, así que con un proxy hay que configurar además `XForwardedHeaders`.
+It listens on `127.0.0.1:8080`; change it with `HOST` and `PORT`. From the Android emulator it is
+`http://10.0.2.2:8080`. Publishing it requires an HTTPS proxy in front. Sign-in attempts are limited by
+IP, so behind a proxy `XForwardedHeaders` must be configured too.
 
 ## API
 
-Todo es JSON, salvo las fotos. Excepto el registro y el inicio de sesión, todo lleva
-`Authorization: Bearer <token>`.
+Everything is JSON except photos. All routes require `Authorization: Bearer <token>`, except signing up
+and signing in.
 
-| Ruta | Uso |
+| Route | Purpose |
 |---|---|
-| `POST /v1/vendedores` | Registrar vendedor; responde con su sesión |
-| `POST` / `DELETE /v1/sesion` | Iniciar / cerrar sesión |
-| `GET /v1/cambios?desde={revision}` | Importes y comprobantes que cambiaron desde esa revisión |
-| `PUT /v1/tipos-importe/{id}` | Crear o editar un importe |
-| `PUT` / `GET /v1/tipos-importe/{id}/foto` | Foto (JPEG, PNG o WebP, máx. 2 MB) |
-| `PUT /v1/comprobantes/{id}` | Registrar un cobro |
-| `GET /v1/comprobantes/{id}` | Buscar por el id del QR |
-| `GET /v1/comprobantes/codigo/{codigo}` | Buscar por código corto |
-| `POST /v1/comprobantes/{id}/devolucion` | Registrar una devolución, total o parcial |
+| `POST /v1/sellers` | Register a seller; returns their session |
+| `POST` / `DELETE /v1/session` | Sign in / sign out |
+| `GET /v1/changes?since={revision}` | Deposit types and receipts changed since that revision |
+| `PUT /v1/deposit-types/{id}` | Create or edit a deposit type |
+| `PUT` / `GET /v1/deposit-types/{id}/photo` | Photo (JPEG, PNG or WebP, 2 MB max) |
+| `PUT /v1/receipts/{id}` | Record a charge |
+| `GET /v1/receipts/{id}` | Look up by the id in the QR |
+| `GET /v1/receipts/code/{code}` | Look up by short code |
+| `POST /v1/receipts/{id}/refunds` | Record a full or partial refund |
 
-La app genera los identificadores, así que puede repetir cualquier petición sin duplicar nada.
+The app generates the ids, so any request can be repeated without duplicating data. Error messages are in
+Spanish because the app shows them to the user.
 
 ## Tests
 
@@ -69,5 +72,5 @@ La app genera los identificadores, así que puede repetir cualquier petición si
 ./gradlew test
 ```
 
-Los del servidor usan un PostgreSQL temporal que se descarga solo; no hace falta Docker.
-Los de la app usan ese mismo servidor y dejan capturas de cada pantalla en `app/build/capturas`.
+Server tests use a temporary PostgreSQL that is downloaded automatically; Docker is not needed.
+App tests use that same server and leave screenshots of every screen in `app/build/screenshots`.
