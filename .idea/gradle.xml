@@ -5,21 +5,13 @@
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
         <option name="externalProjectPath" value="$PROJECT_DIR$" />
-        <option name="gradleJvm" value="#GRADLE_LOCAL_JAVA_HOME" />
+        <option name="gradleJvm" value="#JAVA_HOME" />
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
-          </set>
-        </option>
-        <option name="myGradleHome" value="$USER_HOME$/.sdkman/candidates/gradle/current" />
-      </GradleProjectSettings>
-      <GradleProjectSettings>
-        <option name="externalProjectPath" value="$PROJECT_DIR$/core" />
-        <option name="gradleJvm" value="#GRADLE_LOCAL_JAVA_HOME" />
-        <option name="modules">
-          <set>
-            <option value="$PROJECT_DIR$/core" />
+            <option value="$PROJECT_DIR$/server" />
+            <option value="$PROJECT_DIR$/shared" />
           </set>
         </option>
         <option name="myGradleHome" value="$USER_HOME$/.sdkman/candidates/gradle/current" />
