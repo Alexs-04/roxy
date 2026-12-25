@@ -21,3 +21,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Gestor de Importes"
 include(":app")
+include(":shared")
+include(":server")
